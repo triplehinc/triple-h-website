@@ -236,14 +236,14 @@
         label: 'Construction time-lapse · The Kitchen',
         video: 'videos/kitchen-timelapse.mp4',
         // 7 stages — label + short description for the current-stage display.
-        // Order matches the time order in the stitched video.
+        // These reflect what the Living Room → Kitchen view shows across 7 dates.
         stages: [
-          { date: 'MAY 2, 2025',  name: 'Bare space' },
+          { date: 'MAY 2, 2025',  name: 'Before' },
           { date: 'JUN 21, 2025', name: 'Framing' },
-          { date: 'JUL 5, 2025',  name: 'Framing · mechanical' },
-          { date: 'JUL 31, 2025', name: 'Drywall' },
-          { date: 'AUG 23, 2025', name: 'Paint prep' },
-          { date: 'SEP 19, 2025', name: 'Paint complete' },
+          { date: 'JUL 5, 2025',  name: 'Rough-in' },
+          { date: 'JUL 31, 2025', name: 'Drywall & island' },
+          { date: 'AUG 23, 2025', name: 'Paint complete' },
+          { date: 'SEP 19, 2025', name: 'Cabinets installed' },
           { date: 'DEC 6, 2025',  name: 'Finished' },
         ],
       },
