@@ -235,8 +235,6 @@
       kitchen: {
         label: 'Construction time-lapse · The Kitchen',
         video: 'videos/kitchen-timelapse.mp4',
-        // 7 stages — label + short description for the current-stage display.
-        // These reflect what the Living Room → Kitchen view shows across 7 dates.
         stages: [
           { date: 'MAY 2, 2025',  name: 'Before' },
           { date: 'JUN 21, 2025', name: 'Framing' },
@@ -244,6 +242,45 @@
           { date: 'JUL 31, 2025', name: 'Drywall & island' },
           { date: 'AUG 23, 2025', name: 'Paint complete' },
           { date: 'SEP 19, 2025', name: 'Cabinets installed' },
+          { date: 'DEC 6, 2025',  name: 'Finished' },
+        ],
+      },
+      bedroom: {
+        label: 'Construction time-lapse · The Bedroom',
+        video: 'videos/bedroom-timelapse.mp4',
+        stages: [
+          { date: 'MAY 2, 2025',  name: 'Before' },
+          { date: 'JUN 21, 2025', name: 'Framing' },
+          { date: 'JUL 5, 2025',  name: 'Rough-in' },
+          { date: 'JUL 31, 2025', name: 'Drywall' },
+          { date: 'AUG 23, 2025', name: 'Paint prep' },
+          { date: 'SEP 19, 2025', name: 'Paint complete' },
+          { date: 'DEC 6, 2025',  name: 'Finished' },
+        ],
+      },
+      living: {
+        label: 'Construction time-lapse · The Living Room',
+        video: 'videos/livingroom-timelapse.mp4',
+        stages: [
+          { date: 'MAY 2, 2025',  name: 'Before' },
+          { date: 'JUN 21, 2025', name: 'Framing' },
+          { date: 'JUL 5, 2025',  name: 'Framed' },
+          { date: 'JUL 31, 2025', name: 'Drywall' },
+          { date: 'AUG 23, 2025', name: 'Paint prep' },
+          { date: 'SEP 19, 2025', name: 'Paint complete' },
+          { date: 'DEC 6, 2025',  name: 'Finished' },
+        ],
+      },
+      bathroom: {
+        label: 'Construction time-lapse · The Bathroom',
+        video: 'videos/bathroom-timelapse.mp4',
+        stages: [
+          { date: 'MAY 2, 2025',  name: 'Before' },
+          { date: 'JUN 21, 2025', name: 'Framing' },
+          { date: 'JUL 5, 2025',  name: 'Framing & plumbing' },
+          { date: 'JUL 31, 2025', name: 'Drywall' },
+          { date: 'AUG 23, 2025', name: 'Paint prep' },
+          { date: 'SEP 19, 2025', name: 'Vanity & fixtures' },
           { date: 'DEC 6, 2025',  name: 'Finished' },
         ],
       },
