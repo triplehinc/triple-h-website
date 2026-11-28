@@ -104,12 +104,14 @@
 <body>
   <h1>Time-lapse — Align each date to match the reference</h1>
   <p class="lede">
-    Each dated Living Room 360 was shot with the camera pointing a different direction, so "yaw 0°" means something different each visit.
-    <strong>Drag each thumbnail left/right</strong> until the kitchen appears in the same spot as the reference below. Once all six look right, hit <strong>Capture yaws</strong> at the bottom.
+    Each dated 360 was shot with the camera pointing a different direction, so "yaw 0°" means something different each visit.
+    <strong>Drag each thumbnail left/right</strong> until the scene matches the reference below. Once all six look right, hit <strong>Capture yaws</strong> at the bottom.
+    <br><br>
+    Currently aligning: <strong id="roomLabel">—</strong>. To switch rooms, change the hash (e.g. <code>#room=Kitchen</code>, <code>#room=Bathroom</code>).
   </p>
 
   <div class="ref">
-    <h2>Reference — 20251206 (Dec 6) at yaw 0°</h2>
+    <h2 id="refTitle">Reference — 20251206 (Dec 6) at yaw 0°</h2>
     <canvas id="refCanvas" width="600" height="375"></canvas>
   </div>
 
@@ -124,7 +126,19 @@
   <script>
     const R2 = 'https://pub-1008667921dc46088c845c1f999cb016.r2.dev';
     const PROJECT = '1-1067Bakervale%20Drive/images';
-    const ROOM = 'Living%20Room';
+    // Room selectable via URL hash: #room=Kitchen etc. Defaults to Living Room.
+    // (Hash chosen over ?query because `npx serve` strips queries on static paths;
+    // GitHub Pages passes queries through, so either works there.)
+    function readRoomFromHash() {
+      // Parse either "#room=Kitchen" or "#Kitchen"
+      const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+      const m = h.match(/^room=(.+)$/);
+      return (m ? m[1] : h) || 'Living Room';
+    }
+    const ROOM_RAW = readRoomFromHash().trim();
+    const ROOM = encodeURIComponent(ROOM_RAW);
+    document.getElementById('roomLabel').textContent = ROOM_RAW;
+    document.title = `Align time-lapse — ${ROOM_RAW}`;
 
     // Dec 2025 is the reference. The other 6 are what the user adjusts.
     const REFERENCE_DATE = '20251206';
