@@ -179,26 +179,39 @@
             const p = self.progress;
 
             // ---- Beat 01 (0.00 → 0.14): exterior aerial scrubs 0 → end ----
-            const videoP = clamp01(p / 0.14);
-            const t = videoP * journeyVideo.duration;
-            if (Math.abs(journeyVideo.currentTime - t) > 0.03) {
-              journeyVideo.currentTime = t;
+            // Same throttling rule as room beats: loose threshold, decoder
+            // only gets poked when the delta is big enough to be visible.
+            if (journeyVideo.duration) {
+              const videoP = clamp01(p / 0.14);
+              const t = videoP * journeyVideo.duration;
+              if (Math.abs(journeyVideo.currentTime - t) > 0.08) {
+                journeyVideo.currentTime = t;
+              }
             }
 
             // ---- Beat 02 (0.14 → 0.26) is now driven by ROOM_BEATS "arrive",
             //      which plays the second Luma clip (orbit) over the exterior.
             //      No zoom/darken filter needed — the video does the job. ----
 
-            // ---- Beats 02–07 (aerial-orbit + room videos): fade layer in + scrub ----
+            // ---- Beats 02–07 (aerial-orbit + room videos) ----
+            // Opacity always runs (cheap). Video seek only runs when the beat's
+            // scrub window is actually under the cursor — past beats keep their
+            // last-shown frame, future beats stay at frame 0. Avoids 7 videos
+            // all fighting the decoder every frame.
             for (const b of ROOM_BEATS) {
               if (!b.layer || !b.video) continue;
-              b.layer.style.opacity = fade(p, b.fadeIn[0], b.fadeIn[1]).toFixed(3);
-              if (b.video.duration) {
-                const sp = clamp01((p - b.scrub[0]) / (b.scrub[1] - b.scrub[0]));
-                const vt = sp * b.video.duration;
-                if (Math.abs(b.video.currentTime - vt) > 0.03) {
-                  b.video.currentTime = vt;
-                }
+              const op = fade(p, b.fadeIn[0], b.fadeIn[1]);
+              b.layer.style.opacity = op.toFixed(3);
+              if (!b.video.duration) continue;
+              // Only touch currentTime while the scroll is inside this beat's
+              // scrub range (with a tiny margin for the crossfade). After the
+              // range ends, video naturally sits at its last position.
+              const SEEK_MARGIN = 0.02;
+              if (p < b.scrub[0] - SEEK_MARGIN || p > b.scrub[1] + SEEK_MARGIN) continue;
+              const sp = clamp01((p - b.scrub[0]) / (b.scrub[1] - b.scrub[0]));
+              const vt = sp * b.video.duration;
+              if (Math.abs(b.video.currentTime - vt) > 0.08) {
+                b.video.currentTime = vt;
               }
             }
 

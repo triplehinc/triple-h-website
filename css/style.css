@@ -228,7 +228,11 @@ html.lenis, html.lenis body { height: auto; }
   height: 100%;
   background-size: cover;
   background-position: center;
-  will-change: opacity, transform, filter;
+  will-change: opacity;
+  /* Force each layer onto its own GPU compositor layer so opacity transitions
+     don't force a paint of all siblings. */
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 /* z-index stack (bottom → top). Each beat sits one layer higher so subsequent
