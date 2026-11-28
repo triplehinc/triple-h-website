@@ -13,7 +13,43 @@
       padding: 24px;
     }
     h1 { font-weight: 400; font-size: 1.3rem; margin-bottom: 6px; }
-    p.lede { font-size: 0.9rem; color: #b8a99a; margin-bottom: 20px; max-width: 900px; }
+    p.lede { font-size: 0.9rem; color: #b8a99a; margin-bottom: 20px; max-width: 900px; line-height: 1.6; }
+
+    /* FOV slider — sticky above all panes so it stays accessible while scrolling */
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10, 9, 8, 0.92);
+      backdrop-filter: blur(6px);
+      padding: 14px 16px;
+      border: 1px solid rgba(212, 184, 156, 0.18);
+      margin: 0 -8px 24px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.85rem;
+    }
+    .controls label {
+      color: #D4B89C;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .controls input[type=range] {
+      width: 100%;
+      accent-color: #D4B89C;
+    }
+    .controls .fov-readout {
+      font-family: ui-monospace, monospace;
+      color: #D4B89C;
+      font-size: 0.85rem;
+      min-width: 80px;
+      text-align: right;
+    }
+
     .ref {
       margin-bottom: 24px;
     }
@@ -24,21 +60,21 @@
       margin-bottom: 8px;
       font-size: 1rem;
     }
-    .ref canvas {
-      width: 100%;
-      max-width: 600px;
-      display: block;
-      border: 2px solid #D4B89C;
-    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 20px;
     }
+
     .pane {
       background: #000;
       border: 1px solid rgba(212, 197, 178, 0.1);
       position: relative;
+    }
+    .pane--reference {
+      border: 2px solid #D4B89C;
+      max-width: 600px;
     }
     .pane canvas {
       width: 100%;
@@ -69,6 +105,7 @@
       color: #b8a99a;
       pointer-events: none;
     }
+
     .bar {
       position: sticky;
       bottom: 0;
@@ -105,14 +142,23 @@
   <h1>Time-lapse — Align each date to match the reference</h1>
   <p class="lede">
     Each dated 360 was shot with the camera pointing a different direction, so "yaw 0°" means something different each visit.
-    <strong>Drag each thumbnail left/right</strong> until the scene matches the reference below. Once all six look right, hit <strong>Capture yaws</strong> at the bottom.
+    <strong>Drag the reference</strong> at the top to pick the view you want the whole time-lapse to show, then
+    <strong>drag each thumbnail below</strong> until it frames the same scene. The FOV slider widens/narrows every pane
+    at once — useful for seeing more of the space while picking yaws.
+    Hit <strong>Capture yaws</strong> at the bottom when done.
     <br><br>
     Currently aligning: <strong id="roomLabel">—</strong>. To switch rooms, change the hash (e.g. <code>#room=Kitchen</code>, <code>#room=Bathroom</code>).
   </p>
 
+  <div class="controls">
+    <label for="fov">Field of view</label>
+    <input type="range" id="fov" min="55" max="120" step="1" value="85">
+    <div class="fov-readout"><span id="fovReadout">85°</span></div>
+  </div>
+
   <div class="ref">
-    <h2 id="refTitle">Reference — 20251206 (Dec 6) at yaw 0°</h2>
-    <canvas id="refCanvas" width="600" height="375"></canvas>
+    <h2 id="refTitle">Reference — 20251206 (Dec 6) — drag to pick your anchor view</h2>
+    <div id="refContainer"></div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -126,11 +172,8 @@
   <script>
     const R2 = 'https://pub-1008667921dc46088c845c1f999cb016.r2.dev';
     const PROJECT = '1-1067Bakervale%20Drive/images';
-    // Room selectable via URL hash: #room=Kitchen etc. Defaults to Living Room.
-    // (Hash chosen over ?query because `npx serve` strips queries on static paths;
-    // GitHub Pages passes queries through, so either works there.)
+
     function readRoomFromHash() {
-      // Parse either "#room=Kitchen" or "#Kitchen"
       const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
       const m = h.match(/^room=(.+)$/);
       return (m ? m[1] : h) || 'Living Room';
@@ -140,24 +183,31 @@
     document.getElementById('roomLabel').textContent = ROOM_RAW;
     document.title = `Align time-lapse — ${ROOM_RAW}`;
 
-    // Dec 2025 is the reference. The other 6 are what the user adjusts.
+    // Dec 2025 is the reference (anchor). Six earlier dates drag to match it.
     const REFERENCE_DATE = '20251206';
     const DATES_TO_ALIGN = [
-      '20250502',  // May 2
-      '20250621',  // Jun 21
-      '20250705',  // Jul 5
-      '20250731',  // Jul 31
-      '20250823',  // Aug 23
-      '20250919',  // Sep 19
+      '20250502',
+      '20250621',
+      '20250705',
+      '20250731',
+      '20250823',
+      '20250919',
     ];
 
-    const FOV = 85;
     const PITCH = 0;
     const PANE_W = 600;
     const PANE_H = 375;
 
-    // Store yaws as user drags
+    // Shared state: FOV applies to every pane simultaneously
+    let currentFov = 85;
+    // Yaw per date. Reference starts at 0; user can drag to change it.
     window.yaws = { [REFERENCE_DATE]: 0 };
+    // Will also expose the chosen FOV on capture
+    window.capturedFov = currentFov;
+
+    // All per-pane render callbacks live here so the FOV slider can trigger
+    // re-renders across every pane with one loop.
+    const renderers = [];
 
     function loadTexture(url) {
       return new Promise((resolve, reject) => {
@@ -175,31 +225,11 @@
       return scene;
     }
 
-    function makeCamera() {
-      const cam = new THREE.PerspectiveCamera(FOV, PANE_W / PANE_H, 0.1, 1000);
-      cam.rotation.order = 'YXZ';
-      cam.rotation.x = PITCH * Math.PI / 180;
-      return cam;
-    }
-
-    // Render the reference once (static)
-    (async () => {
-      const refCanvas = document.getElementById('refCanvas');
-      const tex = await loadTexture(`${R2}/${PROJECT}/${REFERENCE_DATE}/${ROOM}.jpg`);
-      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      const renderer = new THREE.WebGLRenderer({ canvas: refCanvas, antialias: true, preserveDrawingBuffer: true });
-      renderer.setSize(PANE_W, PANE_H, false);
-      if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
-      const scene = makeScene(tex);
-      const cam = makeCamera();
-      cam.rotation.y = 0;
-      renderer.render(scene, cam);
-    })();
-
-    // Build a draggable pane per date
-    async function setupPane(date) {
+    // Build a draggable pane. Used for BOTH the reference and each thumbnail —
+    // only the host element and styling differ.
+    async function setupPane({ host, date, isReference }) {
       const pane = document.createElement('div');
-      pane.className = 'pane';
+      pane.className = 'pane' + (isReference ? ' pane--reference' : '');
       const canvas = document.createElement('canvas');
       canvas.width = PANE_W;
       canvas.height = PANE_H;
@@ -212,10 +242,12 @@
 
       const hint = document.createElement('div');
       hint.className = 'hint';
-      hint.textContent = 'Drag left/right to rotate';
+      hint.textContent = isReference
+        ? 'Drag to pick the anchor view'
+        : 'Drag to match the reference';
       pane.appendChild(hint);
 
-      document.getElementById('grid').appendChild(pane);
+      host.appendChild(pane);
 
       const tex = await loadTexture(`${R2}/${PROJECT}/${date}/${ROOM}.jpg`);
       if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -225,39 +257,39 @@
       if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = makeScene(tex);
-      const cam = makeCamera();
+      const cam = new THREE.PerspectiveCamera(currentFov, PANE_W / PANE_H, 0.1, 1000);
+      cam.rotation.order = 'YXZ';
+      cam.rotation.x = PITCH * Math.PI / 180;
 
-      let yaw = 0;
-      window.yaws[date] = 0;
+      // Initial yaw — reference anchors to window.yaws if already set elsewhere,
+      // otherwise 0. New thumbnails start at 0.
+      let yaw = window.yaws[date] != null ? window.yaws[date] : 0;
+      window.yaws[date] = yaw;
 
       function render() {
+        cam.fov = currentFov;
+        cam.updateProjectionMatrix();
         cam.rotation.y = -yaw * Math.PI / 180;
         renderer.render(scene, cam);
         hud.textContent = `${date}  ·  yaw ${yaw.toFixed(1)}°`;
       }
       render();
+      renderers.push(render);
 
-      // Mouse drag
+      // Drag handlers (mouse + touch)
       let dragging = false;
       let lastX = 0;
-      canvas.addEventListener('mousedown', (e) => {
-        dragging = true; lastX = e.clientX;
-      });
+      canvas.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; });
       window.addEventListener('mouseup', () => { dragging = false; });
       window.addEventListener('mousemove', (e) => {
         if (!dragging) return;
         const dx = e.clientX - lastX;
         lastX = e.clientX;
-        // Convert pixel drag → yaw delta.
-        // Full canvas width should sweep roughly one FOV, so scale FOV / PANE_W per pixel.
-        yaw -= dx * (FOV / PANE_W);
-        // Normalize to [0, 360)
+        yaw -= dx * (currentFov / PANE_W);
         yaw = ((yaw % 360) + 360) % 360;
         window.yaws[date] = yaw;
         render();
       });
-
-      // Touch drag (mobile)
       canvas.addEventListener('touchstart', (e) => {
         dragging = true; lastX = e.touches[0].clientX;
       }, { passive: true });
@@ -266,30 +298,49 @@
         if (!dragging) return;
         const dx = e.touches[0].clientX - lastX;
         lastX = e.touches[0].clientX;
-        yaw -= dx * (FOV / PANE_W);
+        yaw -= dx * (currentFov / PANE_W);
         yaw = ((yaw % 360) + 360) % 360;
         window.yaws[date] = yaw;
         render();
       }, { passive: true });
     }
 
+    // Build the reference pane first, then the 6 thumbnails sequentially.
     (async () => {
+      await setupPane({
+        host: document.getElementById('refContainer'),
+        date: REFERENCE_DATE,
+        isReference: true,
+      });
       for (const d of DATES_TO_ALIGN) {
-        await setupPane(d);
+        await setupPane({ host: document.getElementById('grid'), date: d });
       }
-      // Signal all set up
       window.allReady = true;
     })();
 
-    // Capture button
+    // FOV slider — re-render every pane on change
+    const fovInput = document.getElementById('fov');
+    const fovReadout = document.getElementById('fovReadout');
+    fovInput.addEventListener('input', (e) => {
+      currentFov = parseFloat(e.target.value);
+      window.capturedFov = currentFov;
+      fovReadout.textContent = `${currentFov.toFixed(0)}°`;
+      for (const r of renderers) r();
+    });
+
+    // Capture — now includes the reference's own yaw and the chosen FOV.
     document.getElementById('btn').addEventListener('click', () => {
-      const out = {};
+      const out = {
+        room: ROOM_RAW,
+        fov: Math.round(currentFov),
+        yaws: {},
+      };
       for (const d of [REFERENCE_DATE, ...DATES_TO_ALIGN]) {
-        out[d] = Math.round(window.yaws[d] * 10) / 10;
+        out.yaws[d] = Math.round(window.yaws[d] * 10) / 10;
       }
       document.getElementById('capture').textContent = JSON.stringify(out, null, 2);
       window.capturedYaws = out;
-      console.log('CAPTURED YAWS:', out);
+      console.log('CAPTURED:', out);
     });
   </script>
 </body>
