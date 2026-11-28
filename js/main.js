@@ -111,6 +111,7 @@
     //   scrub:       [start, end] range mapped onto the video's duration
     //   beatStart:   scroll progress at which this caption/progress goes active
     const ROOM_BEATS = journeySection ? [
+      { id: 'arrive',   beat: 2, beatStart: 0.14, fadeIn: [0.11, 0.18], scrub: [0.14, 0.26] },
       { id: 'entrance', beat: 3, beatStart: 0.26, fadeIn: [0.22, 0.30], scrub: [0.26, 0.42] },
       { id: 'kitchen',  beat: 4, beatStart: 0.42, fadeIn: [0.38, 0.46], scrub: [0.42, 0.58] },
       { id: 'living',   beat: 5, beatStart: 0.58, fadeIn: [0.54, 0.62], scrub: [0.58, 0.74] },
@@ -184,13 +185,11 @@
               journeyVideo.currentTime = t;
             }
 
-            // ---- Beat 02 (0.14 → 0.26): exterior zooms + darkens ----
-            const zoom = 1 + fade(p, 0.00, 0.30) * 0.4;
-            const bright = 1 - fade(p, 0.16, 0.30) * 0.75;
-            layerExterior.style.transform = `scale(${zoom.toFixed(3)})`;
-            layerExterior.style.filter = `brightness(${bright.toFixed(3)}) contrast(1.05)`;
+            // ---- Beat 02 (0.14 → 0.26) is now driven by ROOM_BEATS "arrive",
+            //      which plays the second Luma clip (orbit) over the exterior.
+            //      No zoom/darken filter needed — the video does the job. ----
 
-            // ---- Beats 03–07 (room orbits): fade layer in + scrub its video ----
+            // ---- Beats 02–07 (aerial-orbit + room videos): fade layer in + scrub ----
             for (const b of ROOM_BEATS) {
               if (!b.layer || !b.video) continue;
               b.layer.style.opacity = fade(p, b.fadeIn[0], b.fadeIn[1]).toFixed(3);

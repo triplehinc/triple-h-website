@@ -231,20 +231,25 @@ html.lenis, html.lenis body { height: auto; }
   will-change: opacity, transform, filter;
 }
 
-/* z-index stack (bottom → top). Each room sits one layer higher so subsequent
+/* z-index stack (bottom → top). Each beat sits one layer higher so subsequent
    beats visually cover the previous ones. */
-.journey__layer--exterior { z-index: 1; }
-.journey__layer--entrance { z-index: 2; opacity: 0; overflow: hidden; }
-.journey__layer--kitchen  { z-index: 3; opacity: 0; overflow: hidden; }
-.journey__layer--living   { z-index: 4; opacity: 0; overflow: hidden; }
-.journey__layer--bedroom  { z-index: 5; opacity: 0; overflow: hidden; }
-.journey__layer--office   { z-index: 6; opacity: 0; overflow: hidden; }
+.journey__layer--exterior { z-index: 1;                   overflow: hidden; }
+.journey__layer--arrive   { z-index: 2; opacity: 0; overflow: hidden; }
+.journey__layer--entrance { z-index: 3; opacity: 0; overflow: hidden; }
+.journey__layer--kitchen  { z-index: 4; opacity: 0; overflow: hidden; }
+.journey__layer--living   { z-index: 5; opacity: 0; overflow: hidden; }
+.journey__layer--bedroom  { z-index: 6; opacity: 0; overflow: hidden; }
+.journey__layer--office   { z-index: 7; opacity: 0; overflow: hidden; }
 
+/* Exterior video (Beat 01, aerial descent A). Gets the same crop as the beat
+   videos so the Luma AI watermark is clipped out of view. */
 .journey__video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  transform: scale(1.22);
+  transform-origin: center 62%;
 }
 
 /* Shared crop transform on every Luma-generated beat video.
