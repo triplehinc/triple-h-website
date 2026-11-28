@@ -789,29 +789,10 @@ html.lenis, html.lenis body { height: auto; }
   margin-top: -8px;
 }
 
-.deepdive__dates {
-  margin-top: 8px;
-  display: flex;
-  position: relative;
-  height: 1.4em;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.72rem;
-  letter-spacing: 1px;
-  color: var(--cream-2);
-}
-.deepdive__date {
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  transition: color 0.2s ease, font-weight 0.2s ease;
-}
-.deepdive__date.is-active { color: var(--gold); font-weight: 700; }
-
 @media (max-width: 760px) {
   .deepdive { padding: 60px var(--space-3) var(--space-3); }
   .deepdive__close { top: 10px; right: 12px; }
   .deepdive__eyebrow { font-size: 0.65rem; letter-spacing: 3px; }
-  .deepdive__dates { font-size: 0.62rem; letter-spacing: 0; }
   .deepdive__media { margin-bottom: var(--space-3); }
 }
 

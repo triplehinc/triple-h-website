@@ -251,13 +251,13 @@
 
     const deepdive       = document.getElementById('deepdive');
     const deepdiveClose  = deepdive && deepdive.querySelector('.deepdive__close');
+    const deepdiveMedia  = deepdive && deepdive.querySelector('.deepdive__media');
     const deepdiveVideo  = document.getElementById('deepdiveVideo');
     const deepdiveTitle  = document.getElementById('deepdiveTitle');
     const deepdiveStage  = document.getElementById('deepdiveStage');
     const deepdiveTrack  = document.getElementById('deepdiveTrack');
     const deepdiveFill   = document.getElementById('deepdiveFill');
     const deepdiveThumb  = document.getElementById('deepdiveThumb');
-    const deepdiveDates  = document.getElementById('deepdiveDates');
 
     let deepdiveActive = null;
     let deepdiveRaf    = null;
@@ -273,9 +273,8 @@
         deepdiveVideo.src = cfg.video;
       }
 
-      // Render timeline tick marks + date labels, evenly spaced
+      // Render timeline tick marks only (no date labels below — user prefers clean line)
       deepdiveTrack.querySelectorAll('.deepdive__tick').forEach((n) => n.remove());
-      deepdiveDates.innerHTML = '';
       cfg.stages.forEach((s, i) => {
         const pct = (cfg.stages.length === 1) ? 0 : (i / (cfg.stages.length - 1)) * 100;
         const tick = document.createElement('span');
@@ -283,13 +282,6 @@
         tick.style.left = pct + '%';
         tick.dataset.idx = String(i);
         deepdiveTrack.appendChild(tick);
-
-        const d = document.createElement('span');
-        d.className = 'deepdive__date';
-        d.style.left = pct + '%';
-        d.textContent = s.date.split(',')[0];   // "MAY 2"
-        d.dataset.idx = String(i);
-        deepdiveDates.appendChild(d);
       });
 
       deepdive.classList.add('is-open');
@@ -349,9 +341,6 @@
       deepdiveTrack.querySelectorAll('.deepdive__tick').forEach((n) => {
         n.classList.toggle('is-active', +n.dataset.idx === idx);
       });
-      deepdiveDates.querySelectorAll('.deepdive__date').forEach((n) => {
-        n.classList.toggle('is-active', +n.dataset.idx === idx);
-      });
     }
 
     // Timeline drag/click → scrub video
@@ -391,6 +380,23 @@
         dragging = false;
         deepdiveTrack.classList.remove('is-dragging');
       });
+    }
+
+    // Toggle play/pause when clicking the video / media surface.
+    // (Clicks on the timeline or close button are their own handlers; this only
+    // fires on the video area.)
+    if (deepdiveMedia) {
+      deepdiveMedia.addEventListener('click', () => {
+        if (!deepdiveVideo) return;
+        if (deepdiveVideo.paused) {
+          const p = deepdiveVideo.play();
+          if (p && typeof p.then === 'function') p.catch(() => {});
+        } else {
+          deepdiveVideo.pause();
+        }
+      });
+      // Nice-to-have visual affordance: pointer cursor on the whole media surface
+      deepdiveMedia.style.cursor = 'pointer';
     }
 
     // Open on any .journey__cta with a known data-deepdive id
