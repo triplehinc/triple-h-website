@@ -114,6 +114,9 @@
           <div class="eyebrow">04 · The Kitchen</div>
           <h2>The heart<br>of <em>the home.</em></h2>
           <p>Every material chosen. Every finish considered.</p>
+          <button class="journey__cta" type="button" data-deepdive="kitchen">
+            See construction progress <span aria-hidden="true">→</span>
+          </button>
         </div>
         <div class="journey__caption" data-beat="5">
           <div class="eyebrow">05 · The Living Room</div>
@@ -245,6 +248,32 @@
     </section>
 
   </main>
+
+  <!-- =====================================
+       Deep-dive overlay — construction time-lapse for one room.
+       Opens from a .journey__cta button in a beat's caption.
+       Content is populated by js/main.js based on which room was clicked.
+       ===================================== -->
+  <div class="deepdive" id="deepdive" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="deepdiveTitle">
+    <button class="deepdive__close" type="button" aria-label="Close construction time-lapse">&times;</button>
+
+    <div class="deepdive__media">
+      <video class="deepdive__video" id="deepdiveVideo" muted playsinline preload="auto"></video>
+    </div>
+
+    <div class="deepdive__hud">
+      <div class="deepdive__eyebrow" id="deepdiveTitle">Construction time-lapse</div>
+      <div class="deepdive__stage" id="deepdiveStage">—</div>
+      <div class="deepdive__timeline" id="deepdiveTimeline">
+        <div class="deepdive__track" id="deepdiveTrack">
+          <div class="deepdive__fill" id="deepdiveFill"></div>
+          <div class="deepdive__thumb" id="deepdiveThumb"></div>
+          <!-- Date markers injected by JS -->
+        </div>
+        <div class="deepdive__dates" id="deepdiveDates"></div>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">
     <p>Triple H &copy; 2020&ndash;2026 &middot; Ottawa, ON</p>

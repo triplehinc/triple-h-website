@@ -229,6 +229,185 @@
     }
 
     // ====================
+    // Deep-dive overlay — per-room construction time-lapse
+    // ====================
+    const DEEPDIVE_CONFIGS = {
+      kitchen: {
+        label: 'Construction time-lapse · The Kitchen',
+        video: 'videos/kitchen-timelapse.mp4',
+        // 7 stages — label + short description for the current-stage display.
+        // Order matches the time order in the stitched video.
+        stages: [
+          { date: 'MAY 2, 2025',  name: 'Bare space' },
+          { date: 'JUN 21, 2025', name: 'Framing' },
+          { date: 'JUL 5, 2025',  name: 'Framing · mechanical' },
+          { date: 'JUL 31, 2025', name: 'Drywall' },
+          { date: 'AUG 23, 2025', name: 'Paint prep' },
+          { date: 'SEP 19, 2025', name: 'Paint complete' },
+          { date: 'DEC 6, 2025',  name: 'Finished' },
+        ],
+      },
+    };
+
+    const deepdive       = document.getElementById('deepdive');
+    const deepdiveClose  = deepdive && deepdive.querySelector('.deepdive__close');
+    const deepdiveVideo  = document.getElementById('deepdiveVideo');
+    const deepdiveTitle  = document.getElementById('deepdiveTitle');
+    const deepdiveStage  = document.getElementById('deepdiveStage');
+    const deepdiveTrack  = document.getElementById('deepdiveTrack');
+    const deepdiveFill   = document.getElementById('deepdiveFill');
+    const deepdiveThumb  = document.getElementById('deepdiveThumb');
+    const deepdiveDates  = document.getElementById('deepdiveDates');
+
+    let deepdiveActive = null;
+    let deepdiveRaf    = null;
+
+    function openDeepdive(id) {
+      const cfg = DEEPDIVE_CONFIGS[id];
+      if (!cfg || !deepdive) return;
+      deepdiveActive = cfg;
+      deepdiveTitle.textContent = cfg.label;
+
+      // Load video source if it changed
+      if (!deepdiveVideo.src.endsWith(cfg.video)) {
+        deepdiveVideo.src = cfg.video;
+      }
+
+      // Render timeline tick marks + date labels, evenly spaced
+      deepdiveTrack.querySelectorAll('.deepdive__tick').forEach((n) => n.remove());
+      deepdiveDates.innerHTML = '';
+      cfg.stages.forEach((s, i) => {
+        const pct = (cfg.stages.length === 1) ? 0 : (i / (cfg.stages.length - 1)) * 100;
+        const tick = document.createElement('span');
+        tick.className = 'deepdive__tick';
+        tick.style.left = pct + '%';
+        tick.dataset.idx = String(i);
+        deepdiveTrack.appendChild(tick);
+
+        const d = document.createElement('span');
+        d.className = 'deepdive__date';
+        d.style.left = pct + '%';
+        d.textContent = s.date.split(',')[0];   // "MAY 2"
+        d.dataset.idx = String(i);
+        deepdiveDates.appendChild(d);
+      });
+
+      deepdive.classList.add('is-open');
+      deepdive.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      if (window.lenis && typeof window.lenis.stop === 'function') window.lenis.stop();
+
+      // Play from the top
+      deepdiveVideo.currentTime = 0;
+      const playPromise = deepdiveVideo.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.catch(() => { /* ignore autoplay blocks */ });
+      }
+      startDeepdiveTicker();
+    }
+
+    function closeDeepdive() {
+      if (!deepdive) return;
+      deepdive.classList.remove('is-open');
+      deepdive.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (window.lenis && typeof window.lenis.start === 'function') window.lenis.start();
+      try { deepdiveVideo.pause(); } catch (e) {}
+      stopDeepdiveTicker();
+      deepdiveActive = null;
+    }
+
+    function startDeepdiveTicker() {
+      stopDeepdiveTicker();
+      const tick = () => {
+        syncTimelineFromVideo();
+        deepdiveRaf = requestAnimationFrame(tick);
+      };
+      deepdiveRaf = requestAnimationFrame(tick);
+    }
+    function stopDeepdiveTicker() {
+      if (deepdiveRaf) cancelAnimationFrame(deepdiveRaf);
+      deepdiveRaf = null;
+    }
+
+    function syncTimelineFromVideo() {
+      if (!deepdiveActive) return;
+      const d = deepdiveVideo.duration || 0;
+      if (!d) return;
+      const p = Math.max(0, Math.min(1, deepdiveVideo.currentTime / d));
+      const pct = (p * 100).toFixed(2) + '%';
+      deepdiveFill.style.width = pct;
+      deepdiveThumb.style.left = pct;
+
+      // Which stage dominates right now?
+      const n = deepdiveActive.stages.length;
+      const idx = Math.max(0, Math.min(n - 1, Math.floor(p * n)));
+      const s = deepdiveActive.stages[idx];
+      const nextLabel = `${String(idx + 1).padStart(2, '0')}  ·  ${s.name}  ·  ${s.date}`;
+      if (deepdiveStage.textContent !== nextLabel) deepdiveStage.textContent = nextLabel;
+
+      deepdiveTrack.querySelectorAll('.deepdive__tick').forEach((n) => {
+        n.classList.toggle('is-active', +n.dataset.idx === idx);
+      });
+      deepdiveDates.querySelectorAll('.deepdive__date').forEach((n) => {
+        n.classList.toggle('is-active', +n.dataset.idx === idx);
+      });
+    }
+
+    // Timeline drag/click → scrub video
+    function seekFromEvent(e) {
+      if (!deepdiveActive || !deepdiveVideo.duration) return;
+      const rect = deepdiveTrack.getBoundingClientRect();
+      const x = ('touches' in e ? e.touches[0].clientX : e.clientX) - rect.left;
+      const p = Math.max(0, Math.min(1, x / rect.width));
+      deepdiveVideo.currentTime = p * deepdiveVideo.duration;
+      syncTimelineFromVideo();
+    }
+
+    if (deepdiveTrack) {
+      let dragging = false;
+      deepdiveTrack.addEventListener('mousedown', (e) => {
+        dragging = true;
+        deepdiveTrack.classList.add('is-dragging');
+        // Pause while scrubbing
+        try { deepdiveVideo.pause(); } catch (e) {}
+        seekFromEvent(e);
+      });
+      window.addEventListener('mousemove', (e) => { if (dragging) seekFromEvent(e); });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        deepdiveTrack.classList.remove('is-dragging');
+      });
+      deepdiveTrack.addEventListener('touchstart', (e) => {
+        dragging = true;
+        deepdiveTrack.classList.add('is-dragging');
+        try { deepdiveVideo.pause(); } catch (e) {}
+        seekFromEvent(e);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => { if (dragging) seekFromEvent(e); }, { passive: true });
+      window.addEventListener('touchend', () => {
+        if (!dragging) return;
+        dragging = false;
+        deepdiveTrack.classList.remove('is-dragging');
+      });
+    }
+
+    // Open on any .journey__cta with a known data-deepdive id
+    document.querySelectorAll('.journey__cta[data-deepdive]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openDeepdive(btn.dataset.deepdive);
+      });
+    });
+
+    // Close on close-button + Esc
+    if (deepdiveClose) deepdiveClose.addEventListener('click', closeDeepdive);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && deepdiveActive) closeDeepdive();
+    });
+
+    // ====================
     // Contact form (Formspree)
     // If action still has YOUR_FORMSPREE_ID, show a friendly fallback pointing to email.
     // ====================

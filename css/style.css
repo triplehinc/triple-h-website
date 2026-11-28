@@ -614,6 +614,207 @@ html.lenis, html.lenis body { height: auto; }
   .hero__title { font-size: 2.2rem; }
 }
 
+/* ========================================
+   Journey beat CTA button (inside a caption)
+   ======================================== */
+.journey__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--space-3);
+  padding: 10px 18px;
+  background: rgba(212, 184, 156, 0.12);
+  color: var(--gold);
+  border: 1px solid rgba(212, 184, 156, 0.45);
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+}
+.journey__cta:hover {
+  background: var(--gold);
+  color: var(--dark);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+.journey__cta span { transition: transform 0.3s ease; }
+.journey__cta:hover span { transform: translateX(4px); }
+
+/* ========================================
+   Deep-dive overlay — construction time-lapse per room
+   ======================================== */
+.deepdive {
+  position: fixed;
+  inset: 0;
+  z-index: 200;                 /* above nav and journey */
+  background: rgba(10, 9, 8, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.deepdive.is-open {
+  display: flex;
+  opacity: 1;
+}
+.deepdive__close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 44px;
+  height: 44px;
+  background: rgba(212, 184, 156, 0.10);
+  border: 1px solid rgba(212, 184, 156, 0.30);
+  color: var(--cream);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.deepdive__close:hover {
+  background: var(--gold);
+  color: var(--dark);
+}
+
+.deepdive__media {
+  width: 100%;
+  max-width: 1400px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid rgba(212, 184, 156, 0.15);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.deepdive__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.deepdive__hud {
+  width: 100%;
+  max-width: 1400px;
+  color: var(--cream);
+}
+.deepdive__eyebrow {
+  font-family: var(--serif);
+  font-size: 0.75rem;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.deepdive__stage {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+  margin-bottom: var(--space-3);
+  color: var(--cream);
+  min-height: 2em;
+}
+
+/* Timeline — horizontal track + draggable thumb + date labels */
+.deepdive__timeline {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.deepdive__track {
+  position: relative;
+  height: 44px;              /* big tap target */
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.deepdive__track::before {
+  /* the line itself */
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: rgba(212, 184, 156, 0.25);
+}
+.deepdive__fill {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  background: var(--gold);
+  width: 0;
+  transition: width 0.05s linear;
+}
+.deepdive__thumb {
+  position: absolute;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 4px rgba(212, 184, 156, 0.15);
+  transform: translate(-50%, 0);
+  transition: left 0.05s linear, box-shadow 0.2s ease;
+}
+.deepdive__track:hover .deepdive__thumb,
+.deepdive__track.is-dragging .deepdive__thumb {
+  box-shadow: 0 0 0 7px rgba(212, 184, 156, 0.25);
+}
+
+/* Date tick marks drawn inline by JS */
+.deepdive__tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 10px;
+  margin-top: -5px;
+  background: rgba(212, 184, 156, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.deepdive__tick.is-active {
+  background: var(--gold);
+  height: 16px;
+  margin-top: -8px;
+}
+
+.deepdive__dates {
+  margin-top: 8px;
+  display: flex;
+  position: relative;
+  height: 1.4em;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: var(--cream-2);
+}
+.deepdive__date {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  transition: color 0.2s ease, font-weight 0.2s ease;
+}
+.deepdive__date.is-active { color: var(--gold); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .deepdive { padding: 60px var(--space-3) var(--space-3); }
+  .deepdive__close { top: 10px; right: 12px; }
+  .deepdive__eyebrow { font-size: 0.65rem; letter-spacing: 3px; }
+  .deepdive__dates { font-size: 0.62rem; letter-spacing: 0; }
+  .deepdive__media { margin-bottom: var(--space-3); }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
