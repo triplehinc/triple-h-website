@@ -92,10 +92,10 @@
     }
 
     // ====================
-    // JOURNEY — one pinned section, 7 beats, data-driven.
+    // JOURNEY — one pinned section, 8 beats, data-driven.
     //
-    // Pin lasts +=600% of scroll (6 extra viewports). Scroll progress 0→1
-    // is divided into 7 beats. Beat data lives in ROOM_BEATS — each room
+    // Pin lasts +=700% of scroll (7 extra viewports). Scroll progress 0→1
+    // is divided into 8 beats. Beat data lives in ROOM_BEATS — each room
     // beat declares when it fades in and when its video scrubs.
     // ====================
     const journeySection    = document.querySelector('.act--journey');
@@ -110,13 +110,16 @@
     //   fadeIn:      [start, end] opacity ramp (0 → 1)
     //   scrub:       [start, end] range mapped onto the video's duration
     //   beatStart:   scroll progress at which this caption/progress goes active
+    // Eight beats, evenly split at 1/8 = 0.125 each (beat 1 = exterior aerial,
+    // beats 2–8 are room clips below).
     const ROOM_BEATS = journeySection ? [
-      { id: 'arrive',   beat: 2, beatStart: 0.14, fadeIn: [0.11, 0.18], scrub: [0.14, 0.26] },
-      { id: 'entrance', beat: 3, beatStart: 0.26, fadeIn: [0.22, 0.30], scrub: [0.26, 0.42] },
-      { id: 'kitchen',  beat: 4, beatStart: 0.42, fadeIn: [0.38, 0.46], scrub: [0.42, 0.58] },
-      { id: 'living',   beat: 5, beatStart: 0.58, fadeIn: [0.54, 0.62], scrub: [0.58, 0.74] },
-      { id: 'bedroom',  beat: 6, beatStart: 0.74, fadeIn: [0.70, 0.78], scrub: [0.74, 0.88] },
-      { id: 'office',   beat: 7, beatStart: 0.88, fadeIn: [0.84, 0.92], scrub: [0.88, 1.00] },
+      { id: 'arrive',   beat: 2, beatStart: 0.125, fadeIn: [0.105, 0.17],  scrub: [0.125, 0.250] },
+      { id: 'entrance', beat: 3, beatStart: 0.250, fadeIn: [0.220, 0.285], scrub: [0.250, 0.375] },
+      { id: 'kitchen',  beat: 4, beatStart: 0.375, fadeIn: [0.345, 0.410], scrub: [0.375, 0.500] },
+      { id: 'living',   beat: 5, beatStart: 0.500, fadeIn: [0.470, 0.535], scrub: [0.500, 0.625] },
+      { id: 'bedroom',  beat: 6, beatStart: 0.625, fadeIn: [0.595, 0.660], scrub: [0.625, 0.750] },
+      { id: 'bathroom', beat: 7, beatStart: 0.750, fadeIn: [0.720, 0.785], scrub: [0.750, 0.875] },
+      { id: 'office',   beat: 8, beatStart: 0.875, fadeIn: [0.845, 0.910], scrub: [0.875, 1.000] },
     ].map((b) => ({
       ...b,
       layer: journeySection.querySelector(`.journey__layer--${b.id}`),
@@ -171,29 +174,29 @@
         ScrollTrigger.create({
           trigger: journeySection,
           start: 'top top',
-          end: '+=600%',          // 6 viewports of scroll while pinned
+          end: '+=700%',          // 7 viewports of scroll while pinned (8 beats)
           pin: true,
           scrub: 0.6,
           anticipatePin: 1,
           onUpdate: (self) => {
             const p = self.progress;
 
-            // ---- Beat 01 (0.00 → 0.14): exterior aerial scrubs 0 → end ----
+            // ---- Beat 01 (0.000 → 0.125): exterior aerial scrubs 0 → end ----
             // Same throttling rule as room beats: loose threshold, decoder
             // only gets poked when the delta is big enough to be visible.
             if (journeyVideo.duration) {
-              const videoP = clamp01(p / 0.14);
+              const videoP = clamp01(p / 0.125);
               const t = videoP * journeyVideo.duration;
               if (Math.abs(journeyVideo.currentTime - t) > 0.08) {
                 journeyVideo.currentTime = t;
               }
             }
 
-            // ---- Beat 02 (0.14 → 0.26) is now driven by ROOM_BEATS "arrive",
+            // ---- Beat 02 (0.125 → 0.25) is now driven by ROOM_BEATS "arrive",
             //      which plays the second Luma clip (orbit) over the exterior.
             //      No zoom/darken filter needed — the video does the job. ----
 
-            // ---- Beats 02–07 (aerial-orbit + room videos) ----
+            // ---- Beats 02–08 (aerial-orbit + room videos) ----
             // Opacity always runs (cheap). Video seek only runs when the beat's
             // scrub window is actually under the cursor — past beats keep their
             // last-shown frame, future beats stay at frame 0. Avoids 7 videos
@@ -217,7 +220,7 @@
 
             // Active beat for caption + progress indicator
             let beat = 1;
-            if (p >= 0.14) beat = 2;
+            if (p >= 0.125) beat = 2;
             for (const b of ROOM_BEATS) if (p >= b.beatStart) beat = b.beat;
             setBeat(beat);
           },

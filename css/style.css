@@ -243,7 +243,8 @@ html.lenis, html.lenis body { height: auto; }
 .journey__layer--kitchen  { z-index: 4; opacity: 0; overflow: hidden; }
 .journey__layer--living   { z-index: 5; opacity: 0; overflow: hidden; }
 .journey__layer--bedroom  { z-index: 6; opacity: 0; overflow: hidden; }
-.journey__layer--office   { z-index: 7; opacity: 0; overflow: hidden; }
+.journey__layer--bathroom { z-index: 7; opacity: 0; overflow: hidden; }
+.journey__layer--office   { z-index: 8; opacity: 0; overflow: hidden; }
 
 /* Exterior video (Beat 01, aerial descent A). Gets the same crop as the beat
    videos so the Luma AI watermark is clipped out of view. */
@@ -317,10 +318,15 @@ html.lenis, html.lenis body { height: auto; }
   opacity: 0;
   transform: translateY(16px);
   transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1);
+  /* Non-active captions must not intercept clicks — all captions stack at the
+     same bottom/left coords, so without this the LAST caption in DOM order
+     always eats the click and every CTA opens the Bedroom deep-dive. */
+  pointer-events: none;
 }
 .journey__caption.is-active {
   opacity: 1;
   transform: translateY(0);
+  pointer-events: auto;
 }
 .journey__caption h2 {
   font-family: var(--serif);
